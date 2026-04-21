@@ -1,11 +1,1 @@
-*~
-loadtest/loadtest
-pingtest/pingtest
-pub/pub
-sub/sub
-smqttsrv/server.crt
-smqttsrv/server.key
-smqttsrv/smqttsrv
-mqttsrv/mqttsrv
-vbridge/vbridge
-ticktock/ticktock
+Nothing needs to be added to .gitignore since only a single HTML file (timer.html) was added, which is a source file and not a build artifact, dependency, or temporary file.

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计时器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2rem;
+            font-weight: 600;
+        }
+
+        .timer-display {
+            text-align: center;
+            font-size: 4rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 30px 0;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #startBtn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        #stopBtn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        #resetBtn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .history-section {
+            border-top: 2px solid #f0f0f0;
+            padding-top: 20px;
+        }
+
+        .history-section h2 {
+            color: #555;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            transition: background-color 0.2s ease;
+        }
+
+        .history-item:hover {
+            background-color: #e9ecef;
+        }
+
+        .history-time {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .history-date {
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        .no-history {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        .clear-btn {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: white;
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        /* 滚动条样式 */
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏱️ 计时器</h1>
+        
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        
+        <div class="buttons">
+            <button id="startBtn">开始</button>
+            <button id="stopBtn" disabled>停止</button>
+            <button id="resetBtn">重置</button>
+        </div>
+        
+        <div class="history-section">
+            <h2>📋 历史记录 <span id="historyCount" style="font-size: 0.9rem; color: #999; font-weight: normal;"></span></h2>
+            <ul class="history-list" id="historyList">
+                <li class="no-history">暂无历史记录</li>
+            </ul>
+            <div style="text-align: center;">
+                <button class="clear-btn" id="clearBtn">清空历史</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let timerInterval = null;
+        let totalSeconds = 0;
+        let isRunning = false;
+        let history = [];
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const historyList = document.getElementById('historyList');
+        const historyCount = document.getElementById('historyCount');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // 格式化时间显示
+        function formatTime(seconds) {
+            const hrs = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // 更新显示
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(totalSeconds);
+        }
+
+        // 开始计时
+        function startTimer() {
+            if (!isRunning) {
+                isRunning = true;
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                
+                timerInterval = setInterval(() => {
+                    totalSeconds++;
+                    updateDisplay();
+                }, 1000);
+            }
+        }
+
+        // 停止计时
+        function stopTimer() {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                isRunning = false;
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                
+                // 添加到历史记录
+                if (totalSeconds > 0) {
+                    addToHistory(totalSeconds);
+                }
+            }
+        }
+
+        // 重置计时器
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            totalSeconds = 0;
+            updateDisplay();
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        }
+
+        // 添加到历史记录
+        function addToHistory(seconds) {
+            const now = new Date();
+            const record = {
+                time: seconds,
+                date: now.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                })
+            };
+            
+            history.unshift(record); // 添加到开头
+            renderHistory();
+        }
+
+        // 渲染历史记录
+        function renderHistory() {
+            if (history.length === 0) {
+                historyList.innerHTML = '<li class="no-history">暂无历史记录</li>';
+                historyCount.textContent = '';
+            } else {
+                historyList.innerHTML = history.map((record, index) => `
+                    <li class="history-item">
+                        <span class="history-time">${formatTime(record.time)}</span>
+                        <span class="history-date">${record.date}</span>
+                    </li>
+                `).join('');
+                historyCount.textContent = `(${history.length}条)`;
+            }
+        }
+
+        // 清空历史记录
+        function clearHistory() {
+            history = [];
+            renderHistory();
+        }
+
+        // 事件监听
+        startBtn.addEventListener('click', startTimer);
+        stopBtn.addEventListener('click', stopTimer);
+        resetBtn.addEventListener('click', resetTimer);
+        clearBtn.addEventListener('click', clearHistory);
+
+        // 初始化显示
+        updateDisplay();
+    </script>
+</body>
+</html>
